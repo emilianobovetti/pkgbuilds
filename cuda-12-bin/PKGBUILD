@@ -1,0 +1,41 @@
+pkgname=cuda-12-bin
+pkgver=12.8.0
+pkgrel=1
+url='https://developer.nvidia.com/cuda-12-8-0-download-archive?target_os=Linux'
+arch=(x86_64)
+makedepends=(libarchive)
+noextract=("cuda-${pkgver}-x86_64.rpm")
+source_x86_64=("cuda-${pkgver}-x86_64.rpm::https://developer.download.nvidia.com/compute/cuda/${pkgver}/local_installers/cuda-repo-fedora41-12-8-local-${pkgver}_570.86.10-1.x86_64.rpm")
+sha512sums_x86_64=('d0eb91b64767615a66d91ef7f2e83f5d131caf1cbf86d492e425ad4e9da3b65be2507d81c6ef6869b32ba5f6d3ccd174b1d4b161f90c9f5098e5af93a2a72932')
+
+prepare() {
+  rm -rf "${srcdir}/wrapper" "${srcdir}/root"
+  mkdir -p "${srcdir}/wrapper" "${srcdir}/root"
+
+  bsdtar -xf "${srcdir}/cuda-${pkgver}-${CARCH}.rpm" -C "${srcdir}/wrapper"
+
+  for archive in \
+    "${srcdir}"/wrapper/var/**/cuda-cudart-12-*.rpm \
+    "${srcdir}"/wrapper/var/**/libcublas-12-*.rpm \
+    "${srcdir}"/wrapper/var/**/libcufft-12-*.rpm \
+    "${srcdir}"/wrapper/var/**/cuda-nvrtc-12*.rpm
+  do
+    bsdtar -xf "${archive}" -C "${srcdir}/root"
+  done
+
+  rm -rf "${srcdir}/wrapper"
+}
+
+package() {
+  local lib="${srcdir}/root/usr/local/cuda-12.8/targets/${CARCH}-linux/lib"
+
+  install -dm755 "${pkgdir}/opt/cuda-12/lib"
+
+  cp -a \
+    "${lib}"/libcudart.so.12* \
+    "${lib}"/libcublasLt.so.12* \
+    "${lib}"/libcublas.so.12* \
+    "${lib}"/libcufft.so.11* \
+    "${lib}"/libnvrtc.so.12* \
+    "${pkgdir}/opt/cuda-12/lib"
+}
