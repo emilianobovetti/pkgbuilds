@@ -7,6 +7,7 @@ makedepends=(libarchive)
 noextract=("cuda-${pkgver}-x86_64.rpm")
 source_x86_64=("cuda-${pkgver}-x86_64.rpm::https://developer.download.nvidia.com/compute/cuda/${pkgver}/local_installers/cuda-repo-fedora41-12-8-local-${pkgver}_570.86.10-1.x86_64.rpm")
 sha512sums_x86_64=('d0eb91b64767615a66d91ef7f2e83f5d131caf1cbf86d492e425ad4e9da3b65be2507d81c6ef6869b32ba5f6d3ccd174b1d4b161f90c9f5098e5af93a2a72932')
+options=('!strip' '!debug')
 
 prepare() {
   rm -rf "${srcdir}/wrapper" "${srcdir}/root"
