@@ -1,15 +1,9 @@
 pkgname=llama.cpp-cuda
-pkgver=b9064
+pkgver=1.1.0
 pkgrel=1
-# latest commit (git rev-parse --short HEAD)
-# https://github.com/ggml-org/llama.cpp/commits/b9064/
-_commit_id=c84e6d6
-# raw commit number (git rev-list --count HEAD)
-# https://github.com/ggml-org/llama.cpp/blob/b9064/.github/workflows/build-cmake-pkg.yml#L31
-_build_number=9064
-pkgdesc="LLM inference in C/C++"
+pkgdesc='LLM inference in C/C++'
 arch=(x86_64 armv7h aarch64)
-url="https://github.com/ggerganov/llama.cpp"
+url=https://github.com/ggml-org/llama.cpp
 license=(MIT)
 depends=(
   cuda
@@ -20,33 +14,38 @@ makedepends=(
   cmake
   ninja
   cudnn
+  npm
 )
-optdepends=(
-  "python-numpy: needed for convert_hf_to_gguf.py"
-  "python-safetensors: needed for convert_hf_to_gguf.py"
-  "python-sentencepiece: needed for convert_hf_to_gguf.py"
-  "python-pytorch: needed for convert_hf_to_gguf.py"
-  "python-transformers: needed for convert_hf_to_gguf.py"
-  "python-gguf: needed for convert_hf_to_gguf.py"
-)
-provides=(llama.cpp)
-conflicts=(llama.cpp libggml ggml)
-backup=("etc/conf.d/llama.cpp")
-source=("${pkgname}-${pkgver}.tar.gz::https://github.com/ggml-org/llama.cpp/archive/refs/tags/${pkgver}.tar.gz")
-sha256sums=('574936bb0eaacc916397539ba091246f5563e4afec56db4ca054cb7cf86bada2')
+provides=(llama.cpp llama-cpp)
+conflicts=(llama.cpp llama-cpp libggml ggml)
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/ggml-org/llama.cpp/archive/refs/tags/v${pkgver}.tar.gz")
+options=(!debug)
+sha256sums=('370603b8d973f4c02cd68ff2b815859c0f71878a57075cf2758015ceb7fc7990')
 
 build() {
+  local _prefix_map="-ffile-prefix-map=${srcdir}=."
+
   cmake \
     -B build \
     -G Ninja \
     -S "${srcdir}/llama.cpp-${pkgver}" \
     --fresh \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_CUDA_HOST_COMPILER="${CUDAHOSTCXX:-/usr/bin/g++-15}" \
-    -DCMAKE_INSTALL_PREFIX='/usr' \
-    -DBUILD_SHARED_LIBS=ON \
+    -DCMAKE_C_FLAGS="${CFLAGS} ${_prefix_map}" \
+    -DCMAKE_CXX_FLAGS="${CXXFLAGS} ${_prefix_map}" \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_CUDA_ARCHITECTURES=89 \
+    -DCMAKE_CUDA_FLAGS="-Xcompiler=${_prefix_map}" \
+    -DLLAMA_BUILD_IS_DEV=OFF \
+    -DLLAMA_BUILD_APP=OFF \
+    -DLLAMA_BUILD_EXAMPLES=ON \
+    -DLLAMA_BUILD_SERVER=ON \
     -DLLAMA_BUILD_TESTS=OFF \
+    -DLLAMA_BUILD_TOOLS=ON \
+    -DLLAMA_BUILD_UI=ON \
     -DLLAMA_USE_SYSTEM_GGML=OFF \
+    -DLLAMA_OPENSSL=ON \
+    -DBUILD_SHARED_LIBS=ON \
     -DGGML_ALL_WARNINGS=OFF \
     -DGGML_ALL_WARNINGS_3RD_PARTY=OFF \
     -DGGML_BUILD_EXAMPLES=OFF \
@@ -54,15 +53,10 @@ build() {
     -DGGML_OPENMP=ON \
     -DGGML_LTO=ON \
     -DGGML_RPC=ON \
-    -DGGML_CUDA=ON \
-    -DGGML_CUDA_FA_ALL_QUANTS=ON \
-    -DGGML_CUDNN=ON \
-    -DGGML_CUDA_COMPRESSION_MODE=speed \
-    -DLLAMA_BUILD_SERVER=ON \
-    -DLLAMA_BUILD_COMMIT="${_commit_id}" \
-    -DLLAMA_BUILD_NUMBER="${_build_number}" \
-    -DLLAMA_OPENSSL=ON \
+    -DGGML_CUDNN=OFF \
     -DGGML_NATIVE=ON \
+    -DGGML_CUDA=ON \
+    -DGGML_CUDA_COMPRESSION_MODE=speed \
     -Wno-dev
 
   cmake --build build
